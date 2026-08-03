@@ -255,7 +255,7 @@ describe("device-display-helpers", () => {
         expect(parseLabel("  -6 dB")).toStrictEqual({ value: -6, unit: "dB" });
       });
 
-      it("handles null/undefined/non-string input", () => {
+      it("handles null/undefined input", () => {
         expect(parseLabel(null as unknown as string)).toStrictEqual({
           value: null,
           unit: null,
@@ -264,8 +264,17 @@ describe("device-display-helpers", () => {
           value: null,
           unit: null,
         });
+      });
+
+      it("parses a bare number the same as its string form", () => {
+        // The Live API returns str_for_value as a plain JS number, not a
+        // string, when the label has no unit text (e.g. Analog's "F1 Freq"
+        // below 1kHz displays as "834" with no "Hz" suffix) — this must not
+        // be treated as unparseable, or callers doing a binary search over
+        // display values (update-device-param-setters.ts) give up on their
+        // very first iteration.
         expect(parseLabel(123 as unknown as string)).toStrictEqual({
-          value: null,
+          value: 123,
           unit: null,
         });
       });

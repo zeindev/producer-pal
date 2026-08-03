@@ -54,6 +54,34 @@ describe("parseLabel anchoring", () => {
   });
 });
 
+describe("parseLabel numeric (non-string) input", () => {
+  // The Live API's str_for_value returns a bare JS number instead of a
+  // string when a label has no unit text (e.g. Analog's "F1 Freq" displays
+  // sub-1kHz values as "834" with no "Hz" suffix). parseLabel must accept
+  // that form directly instead of rejecting it via a `typeof !== "string"`
+  // check — the prior behavior made binarySearchRawValue give up on its
+  // first iteration and return the unconverged midpoint.
+  it("parses a bare number the same as its string form", () => {
+    expect(parseLabel(834)).toStrictEqual({ value: 834, unit: null });
+    expect(parseLabel("834")).toStrictEqual({ value: 834, unit: null });
+  });
+
+  it("parses 0 as a value, not as a falsy no-match", () => {
+    expect(parseLabel(0)).toStrictEqual({ value: 0, unit: null });
+  });
+
+  it("returns null for non-numeric, non-string input", () => {
+    expect(parseLabel(null as unknown as string)).toStrictEqual({
+      value: null,
+      unit: null,
+    });
+    expect(parseLabel(undefined as unknown as string)).toStrictEqual({
+      value: null,
+      unit: null,
+    });
+  });
+});
+
 describe("parseLabel optional whitespace", () => {
   it.each([
     { label: "5kHz", value: 5000, unit: "Hz" },

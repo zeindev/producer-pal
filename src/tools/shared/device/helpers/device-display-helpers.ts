@@ -82,16 +82,21 @@ function formatParamName(paramApi: LiveAPI): string {
 
 /**
  * Parse a label string to extract numeric value and unit.
- * @param label - Display label from str_for_value()
+ * @param label - Display label from str_for_value() — usually a string, but
+ *   the Live API returns a bare JS number instead of a string when a label has
+ *   no unit text (e.g. Analog's filter cutoff below 1kHz displays as "834"
+ *   with no "Hz" suffix); both forms are accepted here.
  * @returns Parsed value and unit
  */
-export function parseLabel(label: string): ParsedLabel {
-  if (!label || typeof label !== "string") {
+export function parseLabel(
+  label: string | number | null | undefined,
+): ParsedLabel {
+  if (label == null) {
     return { value: null, unit: null };
   }
 
   // VST plugins like Serum right-pad numeric values (e.g. "    8 Hz")
-  const trimmed = label.trim();
+  const trimmed = String(label).trim();
 
   for (const pattern of LABEL_PATTERNS) {
     const match = trimmed.match(pattern.regex);
@@ -138,7 +143,7 @@ export function parseLabel(label: string): ParsedLabel {
  * @param label - Display label
  * @returns True if label is a pan format
  */
-export function isPanLabel(label: string): boolean {
+export function isPanLabel(label: string | number): boolean {
   if (!label || typeof label !== "string") return false;
 
   return /^(\d+[LR]|C)$/.test(label);
@@ -149,7 +154,7 @@ export function isPanLabel(label: string): boolean {
  * @param label - Display label
  * @returns True if label is a division fraction
  */
-export function isDivisionLabel(label: string): boolean {
+export function isDivisionLabel(label: string | number): boolean {
   return typeof label === "string" && /^1\/\d+$/.test(label);
 }
 
@@ -285,9 +290,11 @@ export function readParameter(paramApi: LiveAPI): Record<string, unknown> {
   const rawValue = paramApi.getProperty("value") as number;
   const rawMin = paramApi.getProperty("min") as number;
   const rawMax = paramApi.getProperty("max") as number;
-  const valueLabel = paramApi.call("str_for_value", rawValue) as string;
-  const minLabel = paramApi.call("str_for_value", rawMin) as string;
-  const maxLabel = paramApi.call("str_for_value", rawMax) as string;
+  const valueLabel = paramApi.call("str_for_value", rawValue) as
+    | string
+    | number;
+  const minLabel = paramApi.call("str_for_value", rawMin) as string | number;
+  const maxLabel = paramApi.call("str_for_value", rawMax) as string | number;
 
   // Check for division-type params (fraction format like "1/8")
   if (isDivisionLabel(valueLabel) || isDivisionLabel(minLabel)) {
@@ -310,12 +317,17 @@ export function readParameter(paramApi: LiveAPI): Record<string, unknown> {
   const unit = valueParsed.unit ?? minParsed.unit ?? maxParsed.unit;
 
   if (unit === "pan") {
+    // A "pan" unit is only ever produced by a string-matching LABEL_PATTERNS
+    // entry (isPan/note-name patterns require string input), so these labels
+    // are guaranteed strings here even though the static type is wider.
     const maxPanValue =
-      extractMaxPanValue(maxLabel) || extractMaxPanValue(minLabel) || 50;
+      extractMaxPanValue(maxLabel as string) ||
+      extractMaxPanValue(minLabel as string) ||
+      50;
     const result: Record<string, unknown> = {
       id: paramApi.id,
       name,
-      value: normalizePan(valueLabel, maxPanValue),
+      value: normalizePan(valueLabel as string, maxPanValue),
       min: -1,
       max: 1,
       unit: "pan",

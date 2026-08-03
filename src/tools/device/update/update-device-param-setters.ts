@@ -259,7 +259,9 @@ function setParamValue(
 
   // 3. Pan - detect via current label, convert -1/1 to internal range
   const currentValue = param.getProperty("value");
-  const currentLabel = param.call("str_for_value", currentValue) as string;
+  const currentLabel = param.call("str_for_value", currentValue) as
+    | string
+    | number;
 
   if (isPanLabel(currentLabel)) {
     const min = param.getProperty("min") as number;
@@ -306,7 +308,7 @@ function setParamValue(
 
   // 4. Division params - string input matching fraction format (e.g., "1/8")
   const rawMin = param.getProperty("min") as number;
-  const minLabel = param.call("str_for_value", rawMin) as string;
+  const minLabel = param.call("str_for_value", rawMin) as string | number;
 
   if (isDivisionLabel(currentLabel) || isDivisionLabel(minLabel)) {
     const rawValue = findDivisionRawValue(param, inputValue);
@@ -393,7 +395,7 @@ function findRawValueForDisplay(
   targetDisplay: number,
   rawMin: number,
   rawMax: number,
-  minLabel: string,
+  minLabel: string | number,
 ): number | null {
   const minParsed = parseLabel(minLabel);
 
@@ -401,7 +403,7 @@ function findRawValueForDisplay(
     return null;
   }
 
-  const maxLabel = param.call("str_for_value", rawMax) as string;
+  const maxLabel = param.call("str_for_value", rawMax) as string | number;
   const maxParsed = parseLabel(maxLabel);
 
   if (maxParsed.value == null || typeof maxParsed.value === "string") {
@@ -442,7 +444,7 @@ function binarySearchRawValue(
 
   for (let i = 0; i < BINARY_SEARCH_ITERATIONS; i++) {
     const mid = (lo + hi) / 2;
-    const label = param.call("str_for_value", mid) as string;
+    const label = param.call("str_for_value", mid) as string | number;
     const parsed = parseLabel(label);
     const displayValue = parsed.value;
 
