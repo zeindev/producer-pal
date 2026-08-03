@@ -37,6 +37,11 @@ const LABEL_PATTERNS: LabelPattern[] = [
   // ms must precede s so "100ms" doesn't match the s-only pattern
   { regex: /^([\d.]+)\s*khz$/i, unit: "Hz", multiplier: 1000 },
   { regex: /^([\d.]+)\s*hz$/i, unit: "Hz", multiplier: 1 },
+  // Some devices (e.g. Analog's filter cutoff) abbreviate kHz values as a
+  // bare "k" suffix with no "Hz" text at all (e.g. "2.0k" for 2000 Hz,
+  // confirmed against a live Analog instance). Must come after the khz/hz
+  // patterns above so a full "kHz"/"Hz" label is matched by those first.
+  { regex: /^([\d.]+)\s*k$/i, unit: "Hz", multiplier: 1000 },
   { regex: /^([\d.]+)\s*ms$/i, unit: "ms", multiplier: 1 },
   { regex: /^([\d.]+)\s*s$/i, unit: "ms", multiplier: 1000 },
   { regex: /^([\d.-]+)\s*db$/i, unit: "dB", multiplier: 1 },

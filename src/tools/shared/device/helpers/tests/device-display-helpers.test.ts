@@ -38,6 +38,17 @@ describe("device-display-helpers", () => {
         expect(parseLabel("440 Hz")).toStrictEqual({ value: 440, unit: "Hz" });
         expect(parseLabel("20 Hz")).toStrictEqual({ value: 20, unit: "Hz" });
       });
+
+      it("parses bare 'k' abbreviation with no Hz/kHz suffix", () => {
+        // Confirmed against a live Analog instance: its filter cutoff
+        // ("F1 Freq"/"F2 Freq") displays as e.g. "2.0k" for 2000 Hz, not
+        // "2.00 kHz" -- without this pattern the leading-digits fallback
+        // below parses "2.0k" as the bare number 2 (unit: null), silently
+        // dropping the x1000 factor.
+        expect(parseLabel("2.0k")).toStrictEqual({ value: 2000, unit: "Hz" });
+        expect(parseLabel("22.0k")).toStrictEqual({ value: 22000, unit: "Hz" });
+        expect(parseLabel("0.5k")).toStrictEqual({ value: 500, unit: "Hz" });
+      });
     });
 
     describe("time (ms)", () => {
